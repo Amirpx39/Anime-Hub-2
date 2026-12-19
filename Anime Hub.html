@@ -1,0 +1,146 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Anime Hub</title>
+<meta name="claude:search" content="Personal anime tracker and planner in dark mode. Track watching progress, custom lists, watch orders, a weekly planner, release countdowns and statistics. Imports a MyAnimeList XML export and backs up to JSON. Works offline in the browser, like MyAnimeList or AniList trackers.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0c0e1a;--card:#161a2b;--c2:#20253a;--tx:#eef0fa;--mu:#8e94b3;--ac:#ff6b9a;--rd:#ff5d6c;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+#v{max-width:640px;margin:auto;padding:12px 14px}
+h1{font-size:23px;margin:8px 0}h2{font-size:15px;color:var(--mu);margin:18px 0 6px;font-weight:600}
+.c,.ac,.bx{background:var(--card);border-radius:14px;padding:12px;margin:8px 0}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px}.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ac{display:flex;gap:12px;align-items:center;cursor:pointer}
+.cv{position:relative;width:52px;height:74px;border-radius:8px;flex:none;overflow:hidden;background:linear-gradient(135deg,var(--ac),#20253a);display:grid;place-items:center;font-weight:700;font-size:22px}
+.cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.in{flex:1;min-width:0}.in b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.in small{display:block;margin:2px 0 4px}
+small,.mu{color:var(--mu)}
+.bar{height:6px;background:var(--c2);border-radius:9px;overflow:hidden;margin-top:6px}.bar.w{flex:1;margin:0 8px}.bar i{display:block;height:100%;background:var(--ac);border-radius:9px;transition:width .4s}
+.b{background:var(--ac);color:#1a0b12;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer}.b.s{padding:4px 9px;background:var(--c2);color:var(--tx)}.b.x{background:#3a1f2b;color:var(--rd)}
+.b:focus-visible,.ch:focus-visible,#nv button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input,select,textarea{width:100%;background:var(--c2);color:var(--tx);border:1px solid #2d3350;border-radius:10px;padding:9px;font:inherit;margin:4px 0}
+label{display:block;color:var(--mu);font-size:13px;margin:6px 0}label.ch{display:inline-flex;align-items:center;gap:6px}label.ch input{width:auto;margin:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ch{background:var(--c2);border:0;color:var(--tx);border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}.ch.on{background:var(--ac);color:#1a0b12}
+.gr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.bx{text-align:center;padding:10px 4px;margin:0}.bx b{display:block;font-size:18px}.bx small{font-size:11px}
+.cht{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:18px}.cht i{flex:1;background:var(--ac);border-radius:6px 6px 0 0;min-height:3px;position:relative}.cht em{position:absolute;top:-16px;width:100%;text-align:center;font-size:11px;font-style:normal;color:var(--mu)}
+.it{padding:6px 0;border-top:1px solid var(--c2)}.sk span:first-child{text-decoration:line-through;opacity:.5}.dn{opacity:.55}.od{border-left:3px solid var(--rd)}
+#nv{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0f1222;border-top:1px solid #232844;padding-bottom:env(safe-area-inset-bottom,0px)}
+#nv button{flex:1;background:none;border:0;color:var(--mu);font-size:10px;padding:8px 0;cursor:pointer}#nv button span{display:block;font-size:18px}#nv .on{color:var(--ac)}
+.mb{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.ms{background:var(--card);width:100%;max-width:640px;max-height:90%;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+#ts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));background:#fff;color:#000;padding:8px 14px;border-radius:20px;z-index:10;max-width:90%}
+.sw{display:flex;gap:8px;margin:8px 0}.sw button{width:30px;height:30px;border-radius:50%;border:2px solid #fff3;cursor:pointer}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="v"></div><nav id="nv"></nav><div id="md" hidden></div><div id="ts" hidden></div>
+<script>
+const $=s=>document.querySelector(s),ST=['Watching','Completed','On Hold','Dropped','Plan to Watch'],K='animehub.v1';
+let S={};try{S=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+const DEF=()=>({p:{name:'',ac:'#ff6b9a',goal:7,lead:30},a:[],l:['Must Watch','Favorites'],o:[],pl:[],h:[],log:[]});
+S=Object.assign(DEF(),S);
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Could not save on this device')}};
+const uid=()=>Math.random().toString(36).slice(2,9),A=id=>S.a.find(x=>x.id===id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day=(d=new Date())=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const addDays=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return day(d)};
+const pct=a=>a.total?Math.min(100,Math.round(a.watched/a.total*100)):0;
+const cd=t=>{const m=Math.floor((new Date(t)-Date.now())/6e4);if(isNaN(m))return'';if(m<0)return'Aired';const d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d?d+'d '+h+'h':h?h+'h '+m%60+'m':m+'m'};
+let tt;function toast(m){const t=$('#ts');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2800)}
+const applyAc=()=>document.documentElement.style.setProperty('--ac',S.p.ac||'#ff6b9a');
+const V={tab:'home',q:'',st:'All',sort:'title',list:''};
+const TABS=[['home','🏠','Home'],['lib','📚','Library'],['lists','🗂️','Lists'],['cal','📅','Week'],['plan','🎯','Plan'],['stats','📊','Stats'],['set','⚙️','Settings']];
+const card=a=>`<div class="ac" data-act="edit" data-id="${a.id}"><div class="cv"><span>${esc((a.title||'?')[0])}</span>${a.img?`<img src="${esc(a.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div><div class="in"><b>${esc(a.title)}</b><small>${a.status}: ${a.watched}/${a.total||'?'} episodes</small><div class="bar"><i style="width:${pct(a)}%"></i></div></div><button class="b" data-act="inc" data-id="${a.id}">+1</button></div>`;
+function bump(id,d){const a=A(id);if(!a)return;const n=Math.max(0,Math.min(a.total||1e5,a.watched+d));if(n===a.watched)return;
+ if(d>0){S.h.push({t:Date.now(),id,n:n-a.watched});if(a.status==='Plan to Watch'||a.status==='On Hold'){a.status='Watching';a.start=a.start||day()}
+  if(a.next&&new Date(a.next)<new Date()){const x=new Date(a.next);x.setDate(x.getDate()+7);a.next=day(x)+'T'+x.toTimeString().slice(0,5)}}
+ a.watched=n;a.upd=Date.now();if(a.total&&n>=a.total){a.status='Completed';a.end=a.end||day()}else if(a.status==='Completed')a.status='Watching';save();render()}
+function home(){const w=S.h.filter(h=>h.t>Date.now()-6048e5).reduce((s,h)=>s+h.n,0),g=S.p.goal||1,wa=S.a.filter(a=>a.status==='Watching'),td=day(),
+ pl=S.pl.filter(p=>p.date===td&&!p.done),nx=S.a.filter(a=>a.next&&a.status==='Watching').sort((x,y)=>x.next<y.next?-1:1).slice(0,5);
+ return `<h1>Hello${S.p.name?', '+esc(S.p.name):''}</h1><div class="c"><div class="r"><b>Weekly goal</b><span>${w}/${g} episodes</span></div><div class="bar"><i style="width:${Math.min(100,w/g*100)}%"></i></div></div>
+ <h2>Continue watching</h2>${wa.length?wa.slice(0,6).map(card).join(''):'<p class="mu">Nothing is airing on your list yet. Add anime in Library, or import your MyAnimeList export in Settings.</p>'}
+ <h2>Next episodes</h2>${nx.length?nx.map(a=>`<div class="c r"><span>${esc(a.title)} <small>episode ${a.watched+1}</small></span><b class="cd" data-t="${esc(a.next)}">${cd(a.next)}</b></div>`).join(''):'<p class="mu">Set a next-episode time on an anime to see its countdown here.</p>'}
+ <h2>Today’s plan</h2>${pl.length?pl.map(planRow).join(''):'<p class="mu">Nothing planned for today. Open Plan to add episodes.</p>'}`}
+function libItems(){const f={title:(x,y)=>x.title.localeCompare(y.title),score:(x,y)=>y.score-x.score,progress:(x,y)=>pct(y)-pct(x),recent:(x,y)=>(y.upd||0)-(x.upd||0)};
+ return S.a.filter(a=>(V.st==='All'||a.status===V.st)&&(!V.list||(a.ls||[]).includes(V.list))&&a.title.toLowerCase().includes(V.q.toLowerCase())).sort(f[V.sort])}
+const grid=()=>{const r=libItems();return r.length?r.map(card).join(''):'<p class="mu">No anime match. Tap Add anime to create one.</p>'};
+const lib=()=>`<div class="r"><h1>Library</h1><button class="b" data-act="add">Add anime</button></div><input id="q" placeholder="Search titles" value="${esc(V.q)}">
+<div class="chips">${['All',...ST].map(s=>`<button class="ch${V.st===s?' on':''}" data-act="st" data-v="${s}">${s}</button>`).join('')}</div>
+<div class="r2"><select id="so">${['title','score','progress','recent'].map(s=>`<option ${V.sort===s?'selected':''}>${s}</option>`).join('')}</select><select id="lf"><option value="">All lists</option>${S.l.map(l=>`<option ${V.list===l?'selected':''}>${esc(l)}</option>`).join('')}</select></div><div id="lg">${grid()}</div>`;
+const lab=i=>i.aid?(A(i.aid)||{title:'(removed)'}).title:i.txt;
+const ordHtml=o=>{const d=o.items.filter(i=>i.done).length,b=(k,n,t)=>`<button class="b s${k==='orm'?' x':''}" data-act="${k}" data-id="${o.id}" data-n="${n}">${t}</button>`;
+ return `<div class="c"><div class="r"><b>${esc(o.name)}</b><span><small>${d}/${o.items.length} watched</small> <button class="b s x" data-act="delo" data-id="${o.id}">Delete</button></span></div>
+ ${o.items.map((i,n)=>`<div class="r it${i.skip?' sk':''}${i.done?' dn':''}"><span>${n+1}. ${esc(lab(i))}</span><span>${b('oup',n,'↑')}${b('odn',n,'↓')}${b('odone',n,'✓')}${b('oskip',n,'Skip')}${b('orm',n,'✕')}</span></div>`).join('')}
+ <div class="r2"><select id="os${o.id}"><option value="">Pick from library</option>${S.a.map(a=>`<option value="${a.id}">${esc(a.title)}</option>`).join('')}</select><input id="ot${o.id}" placeholder="or type a movie, OVA…"></div><button class="b" data-act="oadd" data-id="${o.id}">Add to order</button></div>`};
+const lists=()=>`<h1>Lists</h1><div class="r"><input id="nl" placeholder="New list name"><button class="b" data-act="addl">Create</button></div>
+${S.l.map(l=>`<div class="c r"><span>${esc(l)} <small>${S.a.filter(a=>(a.ls||[]).includes(l)).length} anime</small></span><span><button class="b s" data-act="openl" data-v="${esc(l)}">Open</button> <button class="b s x" data-act="dell" data-v="${esc(l)}">Delete</button></span></div>`).join('')}
+<h1>Watch orders</h1><div class="r"><input id="no" placeholder="Name, e.g. Monogatari order"><button class="b" data-act="addo">Create</button></div>${S.o.map(ordHtml).join('')||'<p class="mu">Create an order, add anime or custom entries, then arrange them with ↑ and ↓. Mark ✓ as you go, or skip fillers.</p>'}`;
+function cal(){let h='<h1>This week</h1>';for(let i=0;i<7;i++){const d=addDays(day(),i),w=new Date(d+'T12:00').getDay(),
+ ai=S.a.filter(a=>a.status==='Watching'&&(a.next?a.next.slice(0,10)===d:a.day===w)),pi=S.pl.filter(p=>p.date===d);
+ h+=`<div class="c"><b>${i?new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'}):'Today'}</b>${ai.map(a=>`<div class="r"><span>📺 ${esc(a.title)} <small>episode ${a.watched+1}</small></span><small>${a.next&&a.next.slice(0,10)===d?a.next.slice(11):''}</small></div>`).join('')}${pi.map(p=>`<div class="r"><span>🎯 ${esc((A(p.aid)||{title:'(removed)'}).title)} <small>${p.eps} ep${p.done?' done':''}</small></span></div>`).join('')}${ai.length+pi.length?'':'<small class="mu">Nothing scheduled</small>'}</div>`}return h}
+const planRow=p=>{const a=A(p.aid)||{title:'(removed)'};return `<div class="c r${p.date<day()&&!p.done?' od':''}${p.done?' dn':''}"><span>${esc(a.title)} <small>${p.date}, ${p.eps} ep</small></span><span>${p.done?'':`<button class="b s" data-act="pdone" data-id="${p.id}">✓</button><button class="b s" data-act="ppost" data-id="${p.id}">+1 day</button>`}<button class="b s x" data-act="pdel" data-id="${p.id}">✕</button></span></div>`};
+function plan(){const td=day(),wk=S.pl.filter(p=>p.date>=addDays(td,-6)&&p.date<=addDays(td,7)),dn=wk.filter(p=>p.done).length,open=S.pl.filter(p=>!p.done).sort((x,y)=>x.date<y.date?-1:1);
+ return `<h1>Planner</h1><div class="c"><div class="r2"><select id="pa">${S.a.filter(a=>a.status!=='Completed'&&a.status!=='Dropped').map(a=>`<option value="${a.id}">${esc(a.title)}</option>`).join('')}</select><input id="pe" type="number" min="1" value="1" aria-label="Episodes"></div><div class="r2"><input id="pd" type="date" value="${td}"><button class="b" data-act="padd">Plan episodes</button></div></div>
+ <div class="r"><b>Planned vs done, last 2 weeks</b><span>${dn}/${wk.length}</span></div><div class="bar"><i style="width:${wk.length?dn/wk.length*100:0}%"></i></div>
+ <h2>Upcoming and overdue</h2>${open.map(planRow).join('')||'<p class="mu">Nothing planned. Pick an anime above and a day.</p>'}`}
+function stats(){const a=S.a,c=s=>a.filter(x=>x.status===s).length,ep=a.reduce((s,x)=>s+x.watched,0),mins=a.reduce((s,x)=>s+x.watched*(x.len||24),0),sc=a.filter(x=>x.score>0),
+ av=sc.length?(sc.reduce((s,x)=>s+x.score,0)/sc.length).toFixed(2):'–',tot=a.reduce((s,x)=>s+(x.total||0),0),g={};a.forEach(x=>(x.genres||[]).forEach(n=>g[n]=(g[n]||0)+1));
+ const gs=Object.entries(g).sort((x,y)=>y[1]-x[1]).slice(0,8),gm=gs[0]?gs[0][1]:1,
+ wk=[...Array(8)].map((_,i)=>{const e=Date.now()-i*6048e5,s=e-6048e5;return S.h.filter(h=>h.t>s&&h.t<=e).reduce((q,h)=>q+h.n,0)}).reverse(),wm=Math.max(1,...wk),
+ box=(n,l)=>`<div class="bx"><b>${n}</b><small>${l}</small></div>`;
+ return `<h1>Statistics</h1><div class="gr">${box(a.length,'Total')}${box(c('Completed'),'Completed')}${box(c('Watching'),'Watching')}${box(c('Plan to Watch'),'Planned')}${box(ep,'Episodes')}${box((mins/60).toFixed(1)+'h','Watch time')}${box(av,'Avg score')}${box((tot?Math.round(ep/tot*100):0)+'%','Complete')}</div>
+ <h2>Episodes per week, last 8 weeks</h2><div class="cht">${wk.map(v=>`<i style="height:${v/wm*100}%"><em>${v}</em></i>`).join('')}</div>
+ <h2>Top genres</h2>${gs.map(([n,v])=>`<div class="r"><small style="width:90px">${esc(n)}</small><div class="bar w"><i style="width:${v/gm*100}%"></i></div><small>${v}</small></div>`).join('')||'<p class="mu">Add genres to your anime to see them here.</p>'}`}
+const set=()=>{const p=S.p;return `<h1>Settings</h1><div class="c"><b>Profile</b><label>Name<input id="sn" value="${esc(p.name)}"></label><label>Weekly goal (episodes)<input id="sg" type="number" min="1" value="${p.goal}"></label><label>Notify minutes before an episode<input id="sl" type="number" min="0" value="${p.lead}"></label>
+ <div class="sw">${['#ff6b9a','#9b7bff','#22c3a6','#f5a524','#4da3ff'].map(c=>`<button style="background:${c}" data-act="ac" data-v="${c}" aria-label="Accent ${c}"></button>`).join('')}</div><button class="b" data-act="sp">Save profile</button></div>
+ <div class="c"><b>Data</b><p class="mu">Everything is stored on this device and works offline. Import your MyAnimeList XML export (unzip the .gz first) or restore a backup.</p><div class="chips"><button class="b" data-act="io">Import or export</button><button class="b" data-act="nt">Turn on notifications</button><button class="b x" data-act="rs">Reset all data</button></div></div>
+ <div class="c"><b>Alerts</b>${S.log.slice(-10).reverse().map(l=>`<div class="r"><small>${esc(l.m)}</small><small>${new Date(l.t).toLocaleString()}</small></div>`).join('')||'<small class="mu">No alerts yet. They appear when a tracked episode is about to air.</small>'}</div>`};
+const modal=h=>{$('#md').innerHTML=`<div class="mb"><div class="ms">${h}</div></div>`;$('#md').hidden=false},closeM=()=>{$('#md').hidden=true;$('#md').innerHTML=''};
+function edit(id){const n=!id,a=id?A(id):{id:uid(),title:'',img:'',total:12,watched:0,status:'Plan to Watch',score:0,genres:[],len:24,day:-1,next:'',start:'',end:'',notes:'',ls:[],nt:true},
+ f=(l,k,v,t='text')=>`<label>${l}<input data-k="${k}" type="${t}" value="${esc(v)}"></label>`;
+ modal(`<h2>${n?'Add anime':'Edit anime'}</h2><div id="ef" data-id="${a.id}" data-new="${n?1:0}">${f('Title','title',a.title)}${f('Cover image URL','img',a.img)}<div class="r2">${f('Total episodes','total',a.total,'number')}${f('Watched','watched',a.watched,'number')}</div>
+ <label>Status<select data-k="status">${ST.map(s=>`<option ${a.status===s?'selected':''}>${s}</option>`).join('')}</select></label><div class="r2">${f('Score (0 to 10)','score',a.score,'number')}${f('Episode length (min)','len',a.len,'number')}</div>${f('Genres, comma separated','genres',(a.genres||[]).join(', '))}
+ <label>Airs weekly on<select data-k="day"><option value="-1">Not set</option>${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d,i)=>`<option value="${i}" ${a.day===i?'selected':''}>${d}</option>`).join('')}</select></label>${f('Next episode, your local time','next',a.next,'datetime-local')}
+ <div class="r2">${f('Started','start',a.start,'date')}${f('Finished','end',a.end,'date')}</div><label>Notes<textarea data-k="notes" rows="3">${esc(a.notes)}</textarea></label>
+ <div class="chips">${S.l.map(l=>`<label class="ch"><input type="checkbox" data-l="${esc(l)}" ${(a.ls||[]).includes(l)?'checked':''}> ${esc(l)}</label>`).join('')}</div><label class="ch"><input type="checkbox" data-k="nt" ${a.nt!==false?'checked':''}> Notify me about new episodes</label>
+ <div class="r"><button class="b" data-act="sv">Save anime</button>${n?'':'<button class="b x" data-act="dl">Delete</button>'}<button class="b s" data-act="cm">Cancel</button></div></div>`)}
+function saveAnime(){const w=$('#ef'),id=w.dataset.id,isNew=w.dataset.new==='1',o={};w.querySelectorAll('[data-k]').forEach(e=>o[e.dataset.k]=e.type==='checkbox'?e.checked:e.value);
+ if(!o.title.trim())return toast('Enter a title first');const a=isNew?{id}:A(id);
+ Object.assign(a,{title:o.title.trim(),img:o.img.trim(),total:Math.max(0,+o.total||0),watched:Math.max(0,+o.watched||0),status:o.status,score:Math.min(10,Math.max(0,+o.score||0)),len:+o.len||24,genres:o.genres.split(',').map(s=>s.trim()).filter(Boolean),day:+o.day,next:o.next,start:o.start,end:o.end,notes:o.notes,nt:o.nt,ls:[...w.querySelectorAll('[data-l]:checked')].map(e=>e.dataset.l),upd:Date.now()});
+ if(a.total&&a.watched>a.total)a.watched=a.total;if(isNew)S.a.push(a);save();closeM();render()}
+function doImport(t){t=t.trim();if(!t)return toast('Paste a backup or XML first');
+ try{if(t[0]==='<'){const x=new DOMParser().parseFromString(t,'application/xml'),M={'Watching':'Watching','Completed':'Completed','On-Hold':'On Hold','Dropped':'Dropped','Plan to Watch':'Plan to Watch','1':'Watching','2':'Completed','3':'On Hold','4':'Dropped','6':'Plan to Watch'};let n=0,u=0;
+  x.querySelectorAll('anime').forEach(e=>{const g=k=>(e.querySelector(k)||{}).textContent||'',mid=g('series_animedb_id').trim(),ti=g('series_title').trim();if(!ti)return;const d=v=>v&&!v.startsWith('0000')?v.trim():'';
+   let a=S.a.find(z=>(mid&&z.mal===mid)||z.title===ti);const nw=!a;if(nw)a={id:uid(),genres:[],len:24,day:-1,next:'',notes:'',ls:[],nt:true,img:''};
+   Object.assign(a,{mal:mid,title:ti,total:+g('series_episodes')||0,watched:+g('my_watched_episodes')||0,status:M[g('my_status').trim()]||'Plan to Watch',score:+g('my_score')||0,start:d(g('my_start_date')),end:d(g('my_finish_date'))});
+   if(g('my_comments').trim())a.notes=g('my_comments').trim();if(nw){S.a.push(a);n++}else u++});save();toast('Imported '+n+' new, updated '+u)}
+ else{const j=JSON.parse(t);if(!Array.isArray(j.a))throw 0;S=Object.assign(DEF(),j);save();toast('Backup restored')}applyAc();closeM();render()}catch(e){toast('That text is not a valid backup or MAL export')}}
+function twice(b){if(b.dataset.c)return true;b.dataset.c=1;const o=b.textContent;b.textContent='Tap again to confirm';setTimeout(()=>{delete b.dataset.c;b.textContent=o},3000);return false}
+const H={tab:t=>{V.tab=t.dataset.v;render();scrollTo(0,0)},edit:t=>edit(t.dataset.id),add:()=>edit(),inc:t=>bump(t.dataset.id,1),st:t=>{V.st=t.dataset.v;render()},
+ addl:()=>{const n=$('#nl').value.trim();if(n&&!S.l.includes(n)){S.l.push(n);save();render()}},
+ dell:t=>{if(twice(t)){const v=t.dataset.v;S.l=S.l.filter(l=>l!==v);S.a.forEach(a=>a.ls=(a.ls||[]).filter(l=>l!==v));if(V.list===v)V.list='';save();render()}},
+ openl:t=>{V.list=t.dataset.v;V.tab='lib';render()},
+ addo:()=>{const n=$('#no').value.trim();if(n){S.o.push({id:uid(),name:n,items:[]});save();render()}},
+ delo:t=>{if(twice(t)){S.o=S.o.filter(o=>o.id!==t.dataset.id);save();render()}},
+ oadd:t=>{const id=t.dataset.id,o=S.o.find(x=>x.id===id),tx=$('#ot'+id).value.trim(),sv=$('#os'+id).value;if(tx)o.items.push({txt:tx});else if(sv)o.items.push({aid:sv});else return toast('Pick an anime or type an entry');save();render()},
+ padd:()=>{const aid=$('#pa').value;if(!aid)return toast('Add an anime to your library first');S.pl.push({id:uid(),aid,date:$('#pd').value||day(),eps:Math.max(1,+$('#pe').value||1)});save();render()},
+ pdone:t=>{const p=S.pl.find(x=>x.id===t.dataset.id);p.done=true;bump(p.aid,p.eps)},ppost:t=>{const p=S.pl.find(x=>x.id===t.dataset.id);p.date=addDays(p.date,1);save();render()},
+ pdel:t=>{S.pl=S.pl.filter(x=>x.id!==t.dataset.id);save();render()},
+ ac:t=>{S.p.ac=t.dataset.v;applyAc();save()},
+ sp:()=>{S.p.name=$('#sn').value.trim();S.p.goal=Math.max(1,+$('#sg').value||7);S.p.lead=Math.max(0,+$('#sl').value||0);save();toast('Profile saved')},
+ io:()=>modal(`<h2>Import or export</h2><p class="mu">Export fills the box with your backup so you can copy it. To import, paste a backup or a MyAnimeList XML export, or choose the file.</p><textarea id="iot" rows="8"></textarea><input type="file" id="iof" accept=".xml,.json,.txt"><div class="r"><button class="b" data-act="iex">Export</button><button class="b" data-act="iim">Import</button><button class="b s" data-act="cm">Close</button></div>`),
+ iex:()=>{const t=$('#iot');t.value=JSON.stringify(S);t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied to clipboard'),()=>toast('Select all and copy the text'))}catch(e){toast('Select all and copy the text')}},
+ iim:()=>doImport($('#iot').value),cm:closeM,
+ nt:()=>{try{Notification.requestPermission().then(r=>toast('Notifications: '+r))}catch(e){toast('Notifications are not available here')}},
+ rs:t=>{if(twice(t)){S=Object.assign(DEF(),{p:S.p});save();render()}},sv:saveAnime,
+ dl:t=>{if(twice(t)){const id=$('#ef').dataset.id;S.a=S.a.filter(a=>a.id!==id);S.pl=S.pl.filter(p=>p.aid!==id);S.o.forEach(o=>o.items=o.items.filter(i=>i.aid!==id));save();closeM();render()}}};
+const O=(t,f)=>{const o=S.o.find(x=>x.id===t.dataset.id),n=+t.dataset.n;f(o,n);save();render()},sw=(o,a,b)=>{if(o.items[a]&&o.items[b])[o.items[a],o.items[b]]=[o.items[b],o.items[a]]};
+H.oup=t=>O(t,(o,n)=>sw(o,n,n-1));H.odn=t=>O(t,(o,n)=>sw(o,n,n+1));H.odone=t=>O(t,(o,n)=>o.items[n].done=!o.items[n].done);H.oskip=t=>O(t,(o,n)=>o.items[n].skip=!o.items[n].skip);H.orm=t=>O(t,(o,n)=>o.items.splice(n,1));
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t&&H[t.dataset.act])H[t.dataset.act](t)});
+document.addEventListener('input',e=>{if(e.target.id==='q'){V.q=e.target.value;$('#lg').innerHTML=grid()}});
+document.addEventListener('change',e=>{const i=e.target.id;if(i==='so'){V.sort=e.target.value;render()}else if(i==='lf'){V.list=e.target.value;render()}
+ else if(i==='iof'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{$('#iot').value=r.result};r.readAsText(e.target.files[0])}});
+function check(){const n=Date.now();S.a.forEach(a=>{if(!a.next||a.nt===false||a.status!=='Watching'||a.nf===a.next)return;const m=(new Date(a.next)-n)/6e4;
+ if(m<=S.p.lead&&m>-60){a.nf=a.next;const t=a.title+', episode '+(a.watched+1)+(m>0?' airs in '+Math.ceil(m)+' min':' is out');S.log.push({t:n,m:t});S.log=S.log.slice(-50);toast('🔔 '+t);try{if(Notification.permission==='granted')new Notification('Anime Hub',{body:t})}catch(e){}save()}})}
+function render(){const f={home,lib,lists,cal,plan,stats,set}[V.tab];$('#v').innerHTML=f();$('#nv').innerHTML=TABS.map(([k,i,l])=>`<button class="${V.tab===k?'on':''}" data-act="tab" data-v="${k}"><span>${i}</span>${l}</button>`).join('')}
+applyAc();render();check();setInterval(()=>{document.querySelectorAll('.cd').forEach(e=>e.textContent=cd(e.dataset.t));check()},30000);
+</script></body></html>
